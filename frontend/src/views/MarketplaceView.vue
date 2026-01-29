@@ -3,6 +3,20 @@
     <h2 class="title">🍏 Mercado de Proximidad</h2>
     <p class="subtitle">Productos frescos directos del agricultor a tu mesa.</p>
 
+    <div class="filter-container">
+      <input type="text" v-model="search" placeholder="Buscar producto"class="filter-input">
+
+      <select v-model.number="sortOrder" class="filter-input">
+        <option value="">Ordenar por</option>
+        <option value="asc">Precio de menor a mayor</option>
+        <option value="desc">Precio de mayor a menor</option>
+      </select>
+
+      <button class="filter-search" @click="searchProducts">🔍</button>
+
+      <button class="filter-reset" @click="clearFilters">🔄</button>
+    </div>
+
     <div v-if="loading" class="loading">
       <p>Cargando productos frescos...</p>
     </div>
@@ -98,13 +112,20 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch} from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../axios.js'; 
 
 const products = ref([]);
 const loading = ref(true);
 const router = useRouter();
+
+//Filtro de busqueda de productos (por precio y nombre)
+const search = ref('');
+const sortOrder = ref('');
+const minPrice = ref(null);
+const maxPrice = ref(null);
+const hasSearched = ref(false);
 
 // Variables para el MODAL
 const showModal = ref(false);
@@ -115,19 +136,45 @@ const loadingPoints = ref(false);
 const submitting = ref(false);
 
 // 👇 NUEVA VARIABLE PARA LA CANTIDAD
-const selectedQuantity = ref(1); 
+const selectedQuantity = ref(1);
 
-// 1. Cargar productos al entrar
-onMounted(async () => {
-  try {
-    const response = await api.get('/products');
-    products.value = response.data;
-  } catch (error) {
-    console.error("Error cargando productos:", error);
-  } finally {
+//Cargar productos con filtros
+const loadProducts = async () => {
+  loading.value = true;
+  hasSearched.value = true;
+  try{
+    const response = await api.get('/products', {
+      params: {
+        search: search.value || undefined,
+        min_price: minPrice.value || undefined,
+        sort: sortOrder.value || undefined
+      }
+    })
+    products.value = response.data
+  }catch(error){
+    console.error(error);
+  }finally{
     loading.value = false;
   }
-});
+}
+
+const searchProducts = async () => {
+  hasSearched.value = true;
+  await loadProducts();
+}
+
+const clearFilters = async () => {
+  search.value = '';
+  minPrice.value = null;
+  sortOrder.value = '';
+  hasSearched.value = false;
+  await loadProducts();
+}
+
+//Cargar productos al entrar
+onMounted(() => {
+  loadProducts();
+})
 
 // 2. ABRIR EL MODAL (Paso 1 de la compra)
 const openPurchaseModal = async (product) => {
@@ -197,6 +244,10 @@ const confirmPurchase = async () => {
 .marketplace-container { padding: 20px; max-width: 1200px; margin: 0 auto; }
 .title { text-align: center; color: #2c3e50; margin-bottom: 5px; }
 .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+.filter-container {display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.no-results { text-align: center; padding: 30px; background: #f8f9fa; border-radius: 8px; color: #555; }
+.no-results .hint { font-size: 0.9em; color: #888; margin-top: 5px; }
+.filter-input { flex: 1; padding: 8px 12px; border-radius: 5px; border: 1px solid #ccc; }
 .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 
 /* Tarjetas */

@@ -11,12 +11,30 @@ class ProductController extends Controller
 {
     // 1. PARA EL COMPRADOR (Página "Explorar")
     // Muestra todos los productos activos de todos los vendedores
-    public function index()
+    public function index(Request $request)
     {   
-        return Product::where('is_active', true)
-                      ->with('seller') // Cargamos nombre de tienda
-                      ->latest()
-                      ->get();
+        $query = Product::where('is_active', true)
+                      ->with('seller'); // Cargamos nombre de tienda
+
+        if($request->filled('search')){
+            $query->where('title','like','%' .$request->query('search'). '%');
+        }
+
+        if($request->filled('min_price')){
+            $query->where('price','>=', $request->query('min_price'));
+        }
+
+        if($request->filled('max_price')){
+            $query->where('price', '<=', $request->query('max_price'));
+        }
+
+        if($request->filled('sort')){
+            $query->orderBy('price', $request->query('sort') === 'asc' ? 'asc': 'desc');
+        }else{
+            $query->latest();
+        }
+        
+        return $query->get();
     }
 
     // 2. PARA EL VENDEDOR (Su Panel de Control)

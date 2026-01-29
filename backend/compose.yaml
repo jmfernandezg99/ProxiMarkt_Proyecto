@@ -1,4 +1,4 @@
-name: proyecto-intermodular
+x-name: proyecto-intermodular
 services:
     laravel.test:
         build:
